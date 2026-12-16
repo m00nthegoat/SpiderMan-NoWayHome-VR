@@ -12,7 +12,7 @@ jobs:
       - name: Generate Complete Android Python Loader Project
         run: |
           python3 -c '
-          import os
+          import os, textwrap
 
           files = {
               "settings.gradle": """pluginManagement {
@@ -141,7 +141,6 @@ jobs:
           """
           }
 
-          import textwrap
           for path, content in files.items():
               os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
               with open(path, "w") as f:
@@ -153,9 +152,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Build Debug APK
         run: |
