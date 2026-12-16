@@ -1,23 +1,20 @@
-      - name: Setup Gradle 8.5
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.5'
+name: Build Quest Python Loader APK
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
 
-      - name: Upload Quest APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestPythonGameLoader-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Complete Android Python Loader Project
         run: |
           python3 -c '
           import os, textwrap
 
-          ns = "http://" + "https://android.com"
-
+          ns = "".join(["http", "://", "https://android.com"])
 
           files = {
               "settings.gradle": """pluginManagement {
@@ -158,11 +155,13 @@
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Debug APK with Gradle 8.5
-        run: |
-          wget -q https://gradle.org
-          unzip -q gradle-8.5-bin.zip
-          ./gradle-8.5/bin/gradle assembleDebug
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
 
       - name: Upload Quest APK
         uses: actions/upload-artifact@v4
