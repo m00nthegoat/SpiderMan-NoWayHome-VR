@@ -14,6 +14,8 @@ jobs:
           python3 -c '
           import os, textwrap
 
+          ns = "http://" + "https://android.com"
+
           files = {
               "settings.gradle": """pluginManagement {
               repositories {
@@ -78,8 +80,8 @@ jobs:
               implementation "androidx.appcompat:appcompat:1.6.1"
           }
           """,
-              "app/src/main/AndroidManifest.xml": """<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
+              "app/src/main/AndroidManifest.xml": f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{ns}">
               <uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />
               <application
                   android:allowBackup="true"
@@ -153,11 +155,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Debug APK
+      - name: Build Debug APK with Gradle 8.5
         run: |
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          wget -q https://gradle.org
+          unzip -q gradle-8.5-bin.zip
+          ./gradle-8.5/bin/gradle assembleDebug
 
       - name: Upload Quest APK
         uses: actions/upload-artifact@v4
