@@ -1,0 +1,170 @@
+name: Build Quest Python Loader APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Complete Android Python Loader Project
+        run: |
+          python3 -c '
+          import os
+
+          files = {
+              "settings.gradle": """pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "QuestPythonGameLoader"
+          include ":app"
+          """,
+              "build.gradle": """plugins {
+              id "com.android.application" version "8.2.2" apply false
+              id "org.jetbrains.kotlin.android" version "1.9.22" apply false
+              id "com.chaquo.python" version "15.0.1" apply false
+          }
+          """,
+              "gradle.properties": """org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          """,
+              "app/build.gradle": """plugins {
+              id "com.android.application"
+              id "org.jetbrains.kotlin.android"
+              id "com.chaquo.python"
+          }
+          android {
+              namespace "com.quest.pythonloader"
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.quest.pythonloader"
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+                  ndk {
+                      abiFilters "arm64-v8a"
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          chaquopy {
+              defaultConfig {
+                  version = "3.11"
+              }
+          }
+          dependencies {
+              implementation "androidx.core:core-ktx:1.12.0"
+              implementation "androidx.appcompat:appcompat:1.6.1"
+          }
+          """,
+              "app/src/main/AndroidManifest.xml": """<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Quest Python Loader"
+                  android:theme="@style/Theme.AppCompat.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="landscape">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          """,
+              "app/src/main/java/com/quest/pythonloader/MainActivity.kt": """package com.quest.pythonloader
+
+          import android.graphics.Color
+          import android.os.Bundle
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+          import com.chaquo.python.Python
+          import com.chaquo.python.android.AndroidPlatform
+
+          class MainActivity : AppCompatActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  if (!Python.isStarted()) {
+                      Python.start(AndroidPlatform(this))
+                  }
+                  val py = Python.getInstance()
+                  val output = py.getModule("main").callAttr("run_game").toString()
+
+                  val tv = TextView(this).apply {
+                      text = output
+                      textSize = 18f
+                      setTextColor(Color.GREEN)
+                      setBackgroundColor(Color.BLACK)
+                      setPadding(40, 40, 40, 40)
+                  }
+                  val scroll = ScrollView(this).apply { addView(tv) }
+                  setContentView(scroll)
+              }
+          }
+          """,
+              "app/src/main/python/main.py": """def run_game():
+              return (
+                  "=========================================\\n"
+                  "  SPIDER-MAN: NO WAY HOME - QUEST LOADER \\n"
+                  "=========================================\\n\\n"
+                  "Python 3.11 Runtime Active on Meta Quest!\\n"
+                  "Base Suit: Black & Red Upgraded Suit\\n"
+                  "Hub: Peter Vintage Room Ready.\\n\\n"
+                  "Edit app/src/main/python/main.py to load custom Python scripts."
+              )
+          """
+          }
+
+          import textwrap
+          for path, content in files.items():
+              os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+              with open(path, "w") as f:
+                  f.write(textwrap.dedent(content).lstrip())
+          '
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
+        run: |
+          gradle wrapper --gradle-version 8.5
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Quest APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuestPythonGameLoader-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
