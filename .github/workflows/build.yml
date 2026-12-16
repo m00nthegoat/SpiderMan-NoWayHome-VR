@@ -1,5 +1,4 @@
-name: Spider-Man No Way Home Virtual Reality Experience
-on:
+name: Spider-Man No Way Home Virtual Reality Experienceon:
 push:
 branches: [ "main", "master" ]
 workflow_dispatch:
@@ -9,7 +8,7 @@ runs-on: ubuntu-latest
 container:
 image: barichello/godot-ci:4.3
 steps:
-- name: Generate Project Config
+- name: Generate Project Files
 run: |
 printf '; Engine configuration file.\nconfig_version=5\n\n[application]\nconfig/name="Spider-Man: No Way Home: Virtual Reality Experience"\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.3", "Mobile")\n\n[rendering]\nrenderer/rendering_method="mobile"\ntextures/vram_compression/import_etc2_astc=true\n\n[xr]\nopenxr/enabled=true\nshaders/enabled=true\n' > project.godot
 printf '[preset.0]\nname="Meta Quest APK"\nplatform="Android"\nrunnable=true\nexport_filter="all_resources"\nexport_path="build/SpiderMan_NoWayHome_VR.apk"\n\n[preset.0.options]\ngradle_build/use_gradle_build=false\narchitectures/armeabi-v7a=false\narchitectures/arm64-v8a=true\npackage/unique_name="com.spidermanvr.nowayhome"\npackage/name="Spider-Man No Way Home VR Experience"\npackage/signed=true\nxr_features/xr_mode=1\n' > export_presets.cfg
@@ -459,6 +458,18 @@ else:
 var names = {1: "STORY 1: THE TUTORIAL", 2: "STORY 2: THE TRAFFIC", 3: "STORY 3: THE MULTIVERSE"}
 hud_label.text = names[current_story] + " (" + str(story_score) + "/" + str(story_goal) + ")"
 EOF
+- name: Auto-Detect & Verify All Files Before Building
+run: |
+echo "=== 1. CHECKING GENERATED FILES ==="
+for f in project.godot export_presets.cfg main.tscn spiderman_vr.gd; do
+if [ ! -s "$f" ]; then
+echo "ERROR: Missing or empty file: $f"
+exit 1
+fi
+echo "OK: $f ((wc -l < "f") lines)"
+done
+echo "=== 2. CHECKING GODOT SCRIPT SYNTAX ==="
+godot --headless --check-only --script spiderman_vr.gd
 - name: Setup Android Keystore & Export Quest APK
 run: |
 mkdir -p ~/.android build
